@@ -32,6 +32,8 @@ pandas
 scikit-learn
 openai
 python-dotenv
+SQLAlchemy
+psycopg[binary]
 ```
 
 `src/app/main.py`
@@ -71,6 +73,20 @@ Motor de reglas de negocio basado en el documento del reto. Evalua senales como:
 - monto cercano a suma asegurada
 
 Devuelve puntos de riesgo y alertas explicables.
+
+`src/db/database.py`
+
+Configura la conexion a PostgreSQL usando la variable `DATABASE_URL` del archivo `.env`. Tambien expone la funcion `create_db_tables()`, que crea automaticamente las tablas cuando inicia FastAPI.
+
+`src/entities/models.py`
+
+Define las tablas con SQLAlchemy ORM:
+
+- `siniestros`
+- `polizas`
+- `asegurados`
+- `proveedores`
+- `documentos`
 
 ## Flujo general
 
@@ -124,6 +140,48 @@ Instalar dependencias:
 pip install -r requirements.txt
 ```
 
+## Configurar PostgreSQL con Neon
+
+El proyecto usa PostgreSQL desde el inicio. Para conectar Neon, copia el archivo de ejemplo:
+
+```bash
+copy .env.example .env
+```
+
+En PowerShell tambien puedes usar:
+
+```bash
+Copy-Item .env.example .env
+```
+
+Luego abre `.env` y reemplaza el valor de ejemplo por tu string real de Neon:
+
+```txt
+DATABASE_URL=postgresql://usuario:password@host.neon.tech/nombre_db?sslmode=require
+```
+
+Neon normalmente entrega una URL parecida a esa. El codigo la adapta internamente para usar el driver `psycopg`.
+
+Cuando la API inicia, ejecuta:
+
+```python
+Base.metadata.create_all(bind=engine)
+```
+
+Eso crea automaticamente las tablas si no existen, parecido a `ddl-auto` en JPA para una demo.
+
+Si el `.env` todavia tiene los valores de ejemplo, la API no se cae. En ese caso el endpoint responde con:
+
+```json
+"guardado_en_db": false
+```
+
+Cuando pegues la URL real de Neon, respondera:
+
+```json
+"guardado_en_db": true
+```
+
 ## Como iniciar la API
 
 Desde la raiz del proyecto:
@@ -148,6 +206,16 @@ Documentacion automatica de FastAPI:
 
 ```txt
 http://127.0.0.1:8000/docs
+```
+
+Al iniciar, FastAPI intenta crear estas tablas en PostgreSQL:
+
+```txt
+siniestros
+polizas
+asegurados
+proveedores
+documentos
 ```
 
 ## Como probar en Postman
@@ -190,7 +258,8 @@ Respuesta esperada:
   "alerta_nlp": "Similitud textual del 9.78% detectada.",
   "alertas": [],
   "recomendacion": "Continuar flujo operativo normal.",
-  "resumen_ia": "Texto generado por IA: Todo ok"
+  "resumen_ia": "Texto generado por IA: Todo ok",
+  "guardado_en_db": true
 }
 ```
 
@@ -223,7 +292,8 @@ Respuesta esperada:
     }
   ],
   "recomendacion": "Solicitar validacion documental adicional.",
-  "resumen_ia": "Texto generado por IA: Todo ok"
+  "resumen_ia": "Texto generado por IA: Todo ok",
+  "guardado_en_db": true
 }
 ```
 
@@ -280,7 +350,8 @@ Respuesta esperada:
     }
   ],
   "recomendacion": "Priorizar revision humana especializada.",
-  "resumen_ia": "Texto generado por IA: Todo ok"
+  "resumen_ia": "Texto generado por IA: Todo ok",
+  "guardado_en_db": true
 }
 ```
 

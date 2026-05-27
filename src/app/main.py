@@ -1,8 +1,13 @@
+from datetime import date
+
 from dotenv import load_dotenv
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
+from sqlalchemy.orm import Session
 
+from src.db.database import create_db_tables, get_db
+from src.entities.models import Siniestro
 from src.features.nlp_engine import calcular_similitud_textual
 from src.models.ml_engine import calcular_score_anomalia
 from src.rules.rule_engine import evaluar_reglas_negocio
@@ -30,8 +35,11 @@ class SiniestroInput(BaseModel):
     id_asegurado: str | None = None
     ramo: str | None = None
     cobertura: str | None = None
+    fecha_ocurrencia: date | None = None
+    fecha_reporte: date | None = None
     monto_estimado: float | None = None
     monto_pagado: float | None = None
+    estado: str | None = None
     sucursal: str | None = None
     documentos_completos: bool = True
     documentos_inconsistentes: bool = False
@@ -44,6 +52,12 @@ class SiniestroInput(BaseModel):
     en_lista_restrictiva: bool = False
     tercero_identificado: bool = True
     suma_asegurada: float | None = None
+    etiqueta_fraude_simulada: int | None = None
+
+
+@app.on_event("startup")
+def on_startup():
+    create_db_tables()
 
 
 @app.get("/")
@@ -52,7 +66,10 @@ async def health_check():
 
 
 @app.post("/api/procesar-siniestro")
-async def procesar_siniestro(siniestro: SiniestroInput):
+async def procesar_siniestro(
+    siniestro: SiniestroInput,
+    db: Session | None = Depends(get_db),
+):
     historico_falso = [
         "Accidente en la via a la costa con fuga",
         "Me chocaron por detras y el otro conductor huyo",
@@ -96,6 +113,36 @@ async def procesar_siniestro(siniestro: SiniestroInput):
         else "Verde"
     )
 
+    siniestro_db = Siniestro(
+        id_siniestro=siniestro.id_siniestro,
+        id_poliza=siniestro.id_poliza,
+        id_asegurado=siniestro.id_asegurado,
+        ramo=siniestro.ramo,
+        cobertura=siniestro.cobertura,
+        fecha_ocurrencia=siniestro.fecha_ocurrencia,
+        fecha_reporte=siniestro.fecha_reporte,
+        monto_reclamado=siniestro.monto_reclamado,
+        monto_estimado=siniestro.monto_estimado,
+        monto_pagado=siniestro.monto_pagado,
+        estado=siniestro.estado,
+        sucursal=siniestro.sucursal,
+        descripcion=siniestro.descripcion,
+        documentos_completos=siniestro.documentos_completos,
+        beneficiario=siniestro.beneficiario,
+        dias_desde_inicio_poliza=siniestro.dias_desde_inicio_poliza,
+        dias_desde_fin_poliza=siniestro.dias_desde_fin_poliza,
+        dias_entre_ocurrencia_reporte=siniestro.dias_entre_ocurrencia_reporte,
+        historial_siniestros_asegurado=siniestro.historial_siniestros_asegurado,
+        etiqueta_fraude_simulada=siniestro.etiqueta_fraude_simulada,
+        score_riesgo=score_final,
+        estado_riesgo=estado,
+    )
+    guardado_en_db = False
+    if db is not None:
+        db.merge(siniestro_db)
+        db.commit()
+        guardado_en_db = True
+
     return {
         "id_siniestro": siniestro.id_siniestro,
         "score_riesgo": score_final,
@@ -108,4 +155,5 @@ async def procesar_siniestro(siniestro: SiniestroInput):
         if estado == "Amarillo"
         else "Continuar flujo operativo normal.",
         "resumen_ia": "Texto generado por IA: Todo ok",
+        "guardado_en_db": guardado_en_db,
     }
