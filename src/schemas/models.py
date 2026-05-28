@@ -118,6 +118,7 @@ class SiniestroBase(BaseModel):
     id_vehiculo: str | None = None
     id_conductor: str | None = None
     id_proveedor: str | None = None
+    ramo: str | None = None
     cobertura: str | None = None
     fecha_ocurrencia: date | None = None
     fecha_reporte: date | None = None
@@ -125,6 +126,7 @@ class SiniestroBase(BaseModel):
     monto_estimado: float | None = None
     monto_pagado: float | None = None
     estado: str | None = None
+    sucursal: str | None = None
     descripcion: str
     dias_desde_inicio_poliza: int | None = None
     dias_desde_fin_poliza: int | None = None
@@ -147,6 +149,7 @@ class SiniestroUpdate(BaseModel):
     id_vehiculo: str | None = None
     id_conductor: str | None = None
     id_proveedor: str | None = None
+    ramo: str | None = None
     cobertura: str | None = None
     fecha_ocurrencia: date | None = None
     fecha_reporte: date | None = None
@@ -154,6 +157,7 @@ class SiniestroUpdate(BaseModel):
     monto_estimado: float | None = None
     monto_pagado: float | None = None
     estado: str | None = None
+    sucursal: str | None = None
     descripcion: str | None = None
     dias_desde_inicio_poliza: int | None = None
     dias_desde_fin_poliza: int | None = None
@@ -177,6 +181,7 @@ class DocumentoBase(BaseModel):
     legible: str | None = None
     fecha_emision: date | None = None
     inconsistencia_detectada: str | None = None
+    observacion: str | None = None
 
 
 class DocumentoCreate(DocumentoBase):
@@ -190,6 +195,7 @@ class DocumentoUpdate(BaseModel):
     legible: str | None = None
     fecha_emision: date | None = None
     inconsistencia_detectada: str | None = None
+    observacion: str | None = None
 
 
 class DocumentoOut(DocumentoCreate, ORMBase):

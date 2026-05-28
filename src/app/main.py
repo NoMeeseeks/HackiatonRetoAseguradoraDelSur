@@ -9,9 +9,12 @@ from sqlalchemy.orm import Session
 from src.api import (
     agente,
     asegurados,
+    dashboard,
     documentos,
+    metrics,
     polizas,
     proveedores,
+    risk,
     siniestros,
     vehiculos,
 )
@@ -41,6 +44,10 @@ app.include_router(proveedores.router)
 app.include_router(vehiculos.router)
 app.include_router(documentos.router)
 app.include_router(agente.router)
+app.include_router(agente.router_v2)
+app.include_router(risk.router)
+app.include_router(metrics.router)
+app.include_router(dashboard.router)
 
 
 class SiniestroInput(BaseModel):
@@ -53,12 +60,14 @@ class SiniestroInput(BaseModel):
     id_vehiculo: str | None = None
     id_conductor: str | None = None
     id_proveedor: str | None = None
+    ramo: str | None = None
     cobertura: str | None = None
     fecha_ocurrencia: date | None = None
     fecha_reporte: date | None = None
     monto_estimado: float | None = None
     monto_pagado: float | None = None
     estado: str | None = None
+    sucursal: str | None = None
     sucursal: str | None = None
     documentos_completos: bool = True
     documentos_inconsistentes: bool = False
@@ -142,6 +151,7 @@ async def procesar_siniestro(
         id_vehiculo=siniestro.id_vehiculo,
         id_conductor=siniestro.id_conductor,
         id_proveedor=siniestro.id_proveedor,
+        ramo=siniestro.ramo,
         cobertura=siniestro.cobertura,
         fecha_ocurrencia=siniestro.fecha_ocurrencia,
         fecha_reporte=siniestro.fecha_reporte,
@@ -149,6 +159,7 @@ async def procesar_siniestro(
         monto_estimado=siniestro.monto_estimado,
         monto_pagado=siniestro.monto_pagado,
         estado=siniestro.estado,
+        sucursal=siniestro.sucursal,
         descripcion=siniestro.descripcion,
         dias_desde_inicio_poliza=siniestro.dias_desde_inicio_poliza,
         dias_desde_fin_poliza=siniestro.dias_desde_fin_poliza,

@@ -6,3 +6,4 @@ openai
 python-dotenv
 SQLAlchemy
 psycopg[binary]
+networkx
