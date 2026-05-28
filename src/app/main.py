@@ -6,6 +6,15 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
+from src.api import (
+    agente,
+    asegurados,
+    documentos,
+    polizas,
+    proveedores,
+    siniestros,
+    vehiculos,
+)
 from src.db.database import create_db_tables, get_db
 from src.entities.models import Siniestro
 from src.features.nlp_engine import calcular_similitud_textual
@@ -25,6 +34,14 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(siniestros.router)
+app.include_router(polizas.router)
+app.include_router(asegurados.router)
+app.include_router(proveedores.router)
+app.include_router(vehiculos.router)
+app.include_router(documentos.router)
+app.include_router(agente.router)
+
 
 class SiniestroInput(BaseModel):
     id_siniestro: str
@@ -33,7 +50,9 @@ class SiniestroInput(BaseModel):
     dias_poliza: int
     id_poliza: str | None = None
     id_asegurado: str | None = None
-    ramo: str | None = None
+    id_vehiculo: str | None = None
+    id_conductor: str | None = None
+    id_proveedor: str | None = None
     cobertura: str | None = None
     fecha_ocurrencia: date | None = None
     fecha_reporte: date | None = None
@@ -52,7 +71,10 @@ class SiniestroInput(BaseModel):
     en_lista_restrictiva: bool = False
     tercero_identificado: bool = True
     suma_asegurada: float | None = None
-    etiqueta_fraude_simulada: int | None = None
+    historial_siniestros_aseg: int | None = None
+    historial_siniestros_veh: int | None = None
+    tipo_fraude_inyectado: str | None = None
+    etiqueta_fraude_simulada: int | bool | None = None
 
 
 @app.on_event("startup")
@@ -117,7 +139,9 @@ async def procesar_siniestro(
         id_siniestro=siniestro.id_siniestro,
         id_poliza=siniestro.id_poliza,
         id_asegurado=siniestro.id_asegurado,
-        ramo=siniestro.ramo,
+        id_vehiculo=siniestro.id_vehiculo,
+        id_conductor=siniestro.id_conductor,
+        id_proveedor=siniestro.id_proveedor,
         cobertura=siniestro.cobertura,
         fecha_ocurrencia=siniestro.fecha_ocurrencia,
         fecha_reporte=siniestro.fecha_reporte,
@@ -125,15 +149,18 @@ async def procesar_siniestro(
         monto_estimado=siniestro.monto_estimado,
         monto_pagado=siniestro.monto_pagado,
         estado=siniestro.estado,
-        sucursal=siniestro.sucursal,
         descripcion=siniestro.descripcion,
-        documentos_completos=siniestro.documentos_completos,
-        beneficiario=siniestro.beneficiario,
         dias_desde_inicio_poliza=siniestro.dias_desde_inicio_poliza,
         dias_desde_fin_poliza=siniestro.dias_desde_fin_poliza,
         dias_entre_ocurrencia_reporte=siniestro.dias_entre_ocurrencia_reporte,
-        historial_siniestros_asegurado=siniestro.historial_siniestros_asegurado,
-        etiqueta_fraude_simulada=siniestro.etiqueta_fraude_simulada,
+        historial_siniestros_aseg=siniestro.historial_siniestros_aseg
+        if siniestro.historial_siniestros_aseg is not None
+        else siniestro.historial_siniestros_asegurado,
+        historial_siniestros_veh=siniestro.historial_siniestros_veh,
+        tipo_fraude_inyectado=siniestro.tipo_fraude_inyectado,
+        etiqueta_fraude_simulada=int(siniestro.etiqueta_fraude_simulada)
+        if siniestro.etiqueta_fraude_simulada is not None
+        else None,
         score_riesgo=score_final,
         estado_riesgo=estado,
     )

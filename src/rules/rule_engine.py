@@ -13,7 +13,10 @@ def evaluar_reglas_negocio(datos):
     dias_inicio = datos.get("dias_desde_inicio_poliza")
     dias_fin = datos.get("dias_desde_fin_poliza")
     dias_reporte = datos.get("dias_entre_ocurrencia_reporte", 0)
-    historial = datos.get("historial_siniestros_asegurado", 0)
+    historial = datos.get("historial_siniestros_aseg")
+    if historial is None:
+        historial = datos.get("historial_siniestros_asegurado", 0)
+    historial_veh = datos.get("historial_siniestros_veh", 0) or 0
     proveedor_recurrente = datos.get("proveedor_recurrente", False)
     tercero_identificado = datos.get("tercero_identificado", True)
     suma_asegurada = datos.get("suma_asegurada")
@@ -117,6 +120,25 @@ def evaluar_reglas_negocio(datos):
                 "codigo": "FREC-02",
                 "nivel": "Amarillo",
                 "motivo": "Frecuencia moderada de reclamos del asegurado.",
+            }
+        )
+
+    if historial_veh >= 3:
+        puntos += 6
+        alertas.append(
+            {
+                "codigo": "FREC-VEH-01",
+                "nivel": "Amarillo",
+                "motivo": "Alta frecuencia de siniestros asociados al vehiculo.",
+            }
+        )
+    elif historial_veh == 2:
+        puntos += 3
+        alertas.append(
+            {
+                "codigo": "FREC-VEH-02",
+                "nivel": "Amarillo",
+                "motivo": "Frecuencia moderada de siniestros asociados al vehiculo.",
             }
         )
 

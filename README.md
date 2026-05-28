@@ -86,6 +86,7 @@ Define las tablas con SQLAlchemy ORM:
 - `polizas`
 - `asegurados`
 - `proveedores`
+- `vehiculos`
 - `documentos`
 
 ## Flujo general
@@ -215,8 +216,208 @@ siniestros
 polizas
 asegurados
 proveedores
+vehiculos
 documentos
 ```
+
+## Endpoints CRUD
+
+Todos los CRUDs se pueden probar desde:
+
+```txt
+http://127.0.0.1:8000/docs
+```
+
+Tambien se pueden usar desde Postman.
+
+### Siniestros
+
+```txt
+GET    /api/siniestros
+GET    /api/siniestros/{id_siniestro}
+POST   /api/siniestros
+PUT    /api/siniestros/{id_siniestro}
+DELETE /api/siniestros/{id_siniestro}
+```
+
+Ejemplo `POST /api/siniestros`:
+
+```json
+{
+  "id_siniestro": "S-100",
+  "id_poliza": "P-100",
+  "id_asegurado": "A-100",
+  "ramo": "Vehiculos",
+  "cobertura": "Choque",
+  "fecha_ocurrencia": "2026-05-20",
+  "fecha_reporte": "2026-05-21",
+  "monto_reclamado": 1200,
+  "descripcion": "Choque leve en interseccion",
+  "documentos_completos": true
+}
+```
+
+### Polizas
+
+```txt
+GET    /api/polizas
+GET    /api/polizas/{id_poliza}
+POST   /api/polizas
+PUT    /api/polizas/{id_poliza}
+DELETE /api/polizas/{id_poliza}
+```
+
+Ejemplo `POST /api/polizas`:
+
+```json
+{
+  "id_poliza": "P-100",
+  "id_asegurado": "A-100",
+  "ramo": "Vehiculos",
+  "fecha_inicio": "2026-01-01",
+  "fecha_fin": "2026-12-31",
+  "prima": 500,
+  "suma_asegurada": 20000,
+  "deducible": 300,
+  "canal_venta": "Digital",
+  "ciudad": "Guayaquil",
+  "estado_poliza": "Activa"
+}
+```
+
+### Asegurados
+
+```txt
+GET    /api/asegurados
+GET    /api/asegurados/{id_asegurado}
+POST   /api/asegurados
+PUT    /api/asegurados/{id_asegurado}
+DELETE /api/asegurados/{id_asegurado}
+```
+
+Ejemplo `POST /api/asegurados`:
+
+```json
+{
+  "id_asegurado": "A-100",
+  "segmento": "Particular",
+  "antiguedad_meses": 24,
+  "ciudad": "Quito",
+  "num_polizas": 2,
+  "reclamos_ultimos_12m": 1,
+  "mora_actual": false,
+  "score_cliente_simulado": 82,
+  "lista_restrictiva": false
+}
+```
+
+### Proveedores
+
+```txt
+GET    /api/proveedores
+GET    /api/proveedores/{id_proveedor}
+POST   /api/proveedores
+PUT    /api/proveedores/{id_proveedor}
+DELETE /api/proveedores/{id_proveedor}
+```
+
+Ejemplo `POST /api/proveedores`:
+
+```json
+{
+  "id_proveedor": "PR-100",
+  "tipo": "Taller",
+  "ciudad": "Guayaquil",
+  "reclamos_asociados": 4,
+  "monto_promedio_reclamado": 1800,
+  "pct_casos_observados": 12.5,
+  "antiguedad_anos": 3,
+  "lista_restrictiva": false
+}
+```
+
+### Vehiculos
+
+```txt
+GET    /api/vehiculos
+GET    /api/vehiculos/{id_vehiculo}
+POST   /api/vehiculos
+PUT    /api/vehiculos/{id_vehiculo}
+DELETE /api/vehiculos/{id_vehiculo}
+```
+
+Ejemplo `POST /api/vehiculos`:
+
+```json
+{
+  "id_vehiculo": "V-100",
+  "id_poliza": "P-100",
+  "placa": "ABC1234",
+  "chasis": "CHASIS001",
+  "motor": "MOTOR001",
+  "marca": "Toyota",
+  "modelo": "Corolla",
+  "anio": 2022
+}
+```
+
+### Documentos
+
+```txt
+GET    /api/documentos
+GET    /api/documentos/{id_documento}
+POST   /api/documentos
+PUT    /api/documentos/{id_documento}
+DELETE /api/documentos/{id_documento}
+```
+
+Ejemplo `POST /api/documentos`:
+
+```json
+{
+  "id_documento": "D-100",
+  "id_siniestro": "S-100",
+  "tipo_documento": "Factura",
+  "entregado": "Si",
+  "legible": "Si",
+  "fecha_emision": "2026-05-22",
+  "inconsistencia_detectada": "No"
+}
+```
+
+## Endpoint de agente explicativo
+
+El prototipo incluye un endpoint basico para consultas en lenguaje natural:
+
+```txt
+POST /api/agente/consultar
+```
+
+Ejemplo:
+
+```json
+{
+  "pregunta": "Cuantos casos rojos hay?"
+}
+```
+
+Respuesta:
+
+```json
+{
+  "respuesta": "Hay 0 casos en rojo de 1 siniestros. Los casos prioritarios son: ninguno.",
+  "fuente": "Consulta sobre base de datos y reglas del prototipo. LLM pendiente.",
+  "datos": {
+    "total_siniestros": 1,
+    "conteo_por_riesgo": {
+      "Verde": 1
+    },
+    "casos_rojos_prioritarios": []
+  }
+}
+```
+
+Este endpoint ya ayuda a entender los casos guardados, pero todavia no usa un LLM real. Para la siguiente fase se puede conectar OpenAI o Claude para que el agente explique alertas, compare casos y responda preguntas mas abiertas.
 
 ## Como probar en Postman
 
@@ -368,18 +569,21 @@ Opcionales:
 
 - `id_poliza`
 - `id_asegurado`
-- `ramo`
+- `id_vehiculo`
+- `id_conductor`
+- `id_proveedor`
 - `cobertura`
 - `monto_estimado`
 - `monto_pagado`
-- `sucursal`
 - `documentos_completos`
 - `documentos_inconsistentes`
-- `beneficiario`
 - `dias_desde_inicio_poliza`
 - `dias_desde_fin_poliza`
 - `dias_entre_ocurrencia_reporte`
-- `historial_siniestros_asegurado`
+- `historial_siniestros_aseg`
+- `historial_siniestros_veh`
+- `tipo_fraude_inyectado`
+- `etiqueta_fraude_simulada`
 - `proveedor_recurrente`
 - `en_lista_restrictiva`
 - `tercero_identificado`
